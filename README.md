@@ -99,6 +99,27 @@ El modelo final generaliza sin sobreajuste: PR-AUC en test (0,549) consistente c
 
 ---
 
+## 📊 Visualizaciones
+
+El proyecto genera figuras con estilo editorial basado en los estándares del INEC (paleta `#2A6F97` / `#C97D40`, títulos a la izquierda, grilla horizontal).
+
+### Distribución de la variable respuesta
+
+![Distribución](reports/figures/01_distribucion.png)
+
+El desbalance de clases (85,5 % / 14,5 %) es la característica central del problema y motiva el uso de PR-AUC en lugar de *accuracy*.
+
+### Comparación de modelos por PR-AUC
+
+![Ranking de modelos](reports/figures/02_ranking_modelos.png)
+
+Doce modelos evaluados con validación cruzada 5×10. La regresión logística (naranja) domina en la métrica robusta al desbalance.
+
+### El umbral óptimo no es 0,5
+
+![Curva costo-umbral](reports/figures/03_umbral.png)
+
+Costo esperado por hogar según el umbral de decisión. Los puntos marcan el mínimo de cada modelo: casi todos caen lejos de 0,5, cerca de la prevalencia. Esta figura demuestra que el "colapso" de los ensambles reportado en la literatura previa es un artefacto del umbral por defecto.
 ## 💡 Implicaciones y Recomendaciones
 
 ### Para Política Pública
