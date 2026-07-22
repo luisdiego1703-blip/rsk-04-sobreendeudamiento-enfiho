@@ -1,0 +1,184 @@
+# ============================================================================
+# Clasificación del sobreendeudamiento de los hogares costarricenses
+# ENFIHO 2022 — INEC
+# Contrato del proyecto: toda decisión metodológica auditable vive aquí.
+# ============================================================================
+
+proyecto:
+  nombre: "sobreendeudamiento-cr"
+  version: "0.1.0"
+  semilla: 2026                 # reproducibilidad: única, global, inmutable
+
+# ---------------------------------------------------------------------------
+# RUTAS  (relativas a la raíz del proyecto)
+# ---------------------------------------------------------------------------
+rutas:
+  raw:        "data/raw/BASE_ENFIHO_2022.sav"
+  interim:    "data/interim"
+  processed:  "data/processed"
+  warehouse:  "warehouse/enfiho.duckdb"
+  modelos:    "models"
+  figuras:    "reports/figures"
+
+# ---------------------------------------------------------------------------
+# UNIDAD DE ANÁLISIS
+# La ENFIHO registra PERSONAS; la respuesta es una propiedad del HOGAR.
+# Colapsamos a un registro por hogar, tomando a la persona jefa.
+# ---------------------------------------------------------------------------
+unidad_analisis:
+  clave_hogar:        "LLAVE_HOGAR_ANONIM"
+  var_parentesco:     "SD3_PARENTESCO"
+  codigo_jefatura:    1
+  n_esperado_personas: 6928
+  n_esperado_hogares:  2321
+
+# ---------------------------------------------------------------------------
+# VARIABLE RESPUESTA
+# Original: 5 categorías (INEC, según carga financiera).
+# Binarizamos con umbral del 30% de carga sobre el ingreso (SUGEF/BCCR).
+# ---------------------------------------------------------------------------
+respuesta:
+  variable_original: "NIVEL_ENDEUDAMIENTO_HOGAR"
+  variable_final:    "nivel_endeudamiento"
+  umbral_carga_financiera: 30      # % — SUGEF/BCCR; estándar internacional
+  mapeo:
+    1: "NoVulnerable"        # Sin deuda
+    2: "NoVulnerable"        # Carga < 30%
+    3: "Sobreendeudamiento"  # Carga 30–50%
+    4: "Sobreendeudamiento"  # Carga >= 50% o no está pagando
+    5: "Sobreendeudamiento"  # No pagó por otra situación
+  clase_positiva: "Sobreendeudamiento"   # la clase de interés
+  clase_negativa: "NoVulnerable"
+  prevalencia_esperada: 0.145            # ~14,5% (n=337 de 2321 antes de NA)
+
+  # -- VALIDACION EMPIRICA DEL UMBRAL (verificada sobre raw.enfiho) --
+  #    nivel 1: carga = 0.0 exacto
+  #    nivel 2: carga 0.4 -> 30.0
+  #    nivel 3: carga 30.1 -> 50.0
+  #    nivel 4: carga 50.2 -> 122.9
+  #    Los cortes del INEC coinciden EXACTAMENTE con el umbral del 30%.
+  #    El umbral no es una convencion externa: es la frontera real del dato.
+
+  # -- DECISION DECLARADA: el nivel 5 --
+  #    Los 15 hogares del nivel 5 tienen CARGA_FINANCIERA_HOGAR = NULL:
+  #    tienen credito, pero no pagaron cuota en el mes de referencia, asi
+  #    que el cociente es incalculable. NO son casos de carga alta medida:
+  #    son casos de INCUMPLIMIENTO.
+  #
+  #    Se clasifican como Sobreendeudamiento por criterio sustantivo
+  #    (estres financiero manifiesto), no aritmetico. Representan el 4,5%
+  #    de la clase de interes (15 de 337).
+  #
+  #    Se realizara analisis de sensibilidad excluyendolos (Dia 5).
+  nivel_5:
+    incluir_en_clase_positiva: true
+    n_hogares: 15
+    justificacion: "Incumplimiento de pago; carga financiera no calculable (NULL)"
+    analisis_sensibilidad: true
+
+# ---------------------------------------------------------------------------
+# LISTA NEGRA DE DATA LEAKAGE  ***NO NEGOCIABLE***
+#
+# La respuesta es una función determinística de: Σcuotas / ingreso corriente.
+# Cualquier variable que sea insumo de esa fórmula debe excluirse, o el modelo
+# lee la respuesta en lugar de aprenderla.
+#
+# Costo asumido: se impone un techo natural al desempeño alcanzable.
+# Ese costo se acepta explícitamente: es el precio de la validez.
+# ---------------------------------------------------------------------------
+leakage:
+  # -- Nivel 1: insumos directos de la fórmula de la respuesta --
+  patrones_prohibidos:
+    - "CARGA_FINANCIERA"
+    - "CUOTA"
+    - "SALDO_DEUDA"
+    - "SALDO_CREDITO"
+    - "MONTO_DEUDA"
+    - "NIVEL_ENDEUDAMIENTO"
+    - "TENENCIA_CREDITOS_HOGAR"       # determina por completo la cat. 1
+    - "TENENCIA_CREDITOS_NOHIPOTECARIOS_HOG"
+    - "TENENCIA_CRED_HIPOTECARIOS_HOG"
+
+  # -- Nivel 2: diseño muestral (nombres verificados en la base) --
+  #    NO son atributos del hogar: describen cómo se lo seleccionó.
+  #    Se conservan aparte para el EDA ponderado; NUNCA como predictoras.
+  #
+  #    NOTA IMPORTANTE: ESTRATO_INGRESO_HOGAR NO va aquí pese al nombre.
+  #    Es un atributo sustantivo (quintil de ingreso del hogar) y es
+  #    PREDICTORA LEGÍTIMA. Ver seccion `decision_ingreso` abajo.
+  diseno_muestral:
+    - "UPM_ANONIM"          # unidad primaria de muestreo (conglomerado)
+    - "ESTRATO_ANONIM"      # estrato del diseño (región x zona x NSE)
+    - "FACTOR_EXP"          # factor de expansión
+
+  # -- Variable que se PRESERVA fuera del modelo, para el EDA ponderado --
+  factor_expansion: "FACTOR_EXP"
+
+  # -- Nivel 3: identificadores --
+  identificadores:
+    - "LLAVE_HOGAR_ANONIM"
+    - "LLAVE_PERSONA_ANONIM"
+
+  # -- Umbral de datos faltantes --
+  max_prop_faltantes: 0.40    # se descarta toda variable con >40% de NA
+
+  # -- Decisión documentada: NUMERADOR vs DENOMINADOR --
+  #
+  #    Respuesta := (Sigma cuotas) / (ingreso corriente)  >= 30%
+  #
+  #    Se EXCLUYE el numerador  (cuotas, saldos, montos de deuda): sin ellos
+  #    el cociente es irreconstruible.
+  #    Se CONSERVA el denominador (ingreso, ESTRATO_INGRESO_HOGAR): el ingreso
+  #    es un atributo del hogar observable con independencia de su deuda, y
+  #    por si solo no informa sobre la carga financiera.
+  #
+  #    El articulo original incluyo el dominio "ingresos del hogar" (4 vars).
+  #    Excluirlo mutilaria el modelo sin justificacion metodologica.
+  decision_ingreso:
+    excluir_numerador: true       # cuotas, saldos, montos
+    conservar_denominador: true   # ingreso, estrato de ingreso
+
+# ---------------------------------------------------------------------------
+# PROTOCOLO DE EVALUACIÓN
+# ---------------------------------------------------------------------------
+evaluacion:
+  test_size: 0.20              # conjunto retenido, jamás visto durante el ajuste
+  estratificado: true
+
+  cv:
+    n_splits:  10              # idéntico al artículo en R
+    n_repeats: 5               #        "
+    estratificado: true
+
+  # -- Métrica de SELECCIÓN de modelo --
+  # PR-AUC evalúa el ORDENAMIENTO, integrando sobre todos los umbrales.
+  # No confunde "calidad del modelo" con "acierto del corte en 0,5".
+  metrica_seleccion: "average_precision"
+
+  # -- Métrica de DECISIÓN de política (una vez fijado el umbral) --
+  metrica_primaria: "recall"
+
+  metricas_reportadas:
+    - "average_precision"      # PR-AUC
+    - "roc_auc"
+    - "recall"                 # = 1 − error de la clase de interés (criterio del artículo)
+    - "precision"
+    - "f2"                     # pondera recall 4x sobre precisión
+    - "balanced_accuracy"
+    - "matthews_corrcoef"
+    - "accuracy"               # = 1 − error general (comparabilidad con R)
+
+  # -- Matriz de costos: SUPUESTO DE POLÍTICA PÚBLICA, declarado y discutible --
+  # Un hogar vulnerable no detectado cuesta 5x más que revisar uno sano de más.
+  # Análisis de sensibilidad con ratios 3:1 y 10:1 en el informe final.
+  costos:
+    falso_negativo: 5          # no detectar un hogar sobreendeudado
+    falso_positivo: 1          # revisar de más un hogar no vulnerable
+
+  # -- Estrategias de desbalance a comparar (85,5 / 14,5) --
+  estrategias_desbalance:
+    - "ninguna"
+    - "class_weight"           # ≡ pesos inversos a la frecuencia (versión R)
+    - "smote"
+    - "adasyn"
+    - "threshold_moving"       # ← la hipótesis central a demostrar

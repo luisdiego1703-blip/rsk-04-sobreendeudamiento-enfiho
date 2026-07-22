@@ -1,0 +1,80 @@
+# =============================================================================
+# Estilo visual ENFIHO 2022 — basado en la guía de presentación del INEC
+#
+# Un .mplstyle es un archivo de texto plano: clave (dos puntos) valor.
+# Se aplica con:  plt.style.use(ruta_al_archivo)
+# Todo gráfico posterior hereda estos valores sin escribir una línea extra.
+# =============================================================================
+
+# ---- Figura --------------------------------------------------------------
+figure.figsize      : 8.5, 5.0
+figure.dpi          : 110
+figure.facecolor    : white
+figure.autolayout   : False
+savefig.dpi         : 300
+savefig.bbox        : tight
+savefig.facecolor   : white
+
+# ---- Tipografía ----------------------------------------------------------
+# DejaVu Sans viene con matplotlib: existe en cualquier máquina.
+font.family         : sans-serif
+font.sans-serif     : DejaVu Sans, Helvetica Neue, Arial
+font.size           : 10.5
+axes.titlesize      : 13
+axes.labelsize      : 10.5
+xtick.labelsize     : 9.5
+ytick.labelsize     : 9.5
+legend.fontsize     : 9.5
+
+# ---- Ejes: título a la IZQUIERDA (regla INEC) ---------------------------
+axes.titlelocation  : left
+axes.titleweight    : bold
+axes.titlepad       : 14
+axes.labelpad       : 8
+axes.labelcolor     : 3A3A3A
+axes.edgecolor      : B8C4CC
+axes.linewidth      : 0.9
+axes.facecolor      : white
+
+# ---- Sin marco arriba ni a la derecha ------------------------------------
+axes.spines.top     : False
+axes.spines.right   : False
+axes.spines.left    : True
+axes.spines.bottom  : True
+
+# ---- Grilla: SOLO horizontal --------------------------------------------
+# Las verticales compiten visualmente con las barras.
+axes.grid           : True
+axes.axisbelow      : True
+grid.color          : DDE3E8
+grid.linewidth      : 0.8
+grid.alpha          : 1.0
+
+# ---- Marcas de eje -------------------------------------------------------
+xtick.color         : 5A5A5A
+ytick.color         : 5A5A5A
+xtick.direction     : out
+ytick.direction     : out
+xtick.major.size    : 0
+ytick.major.size    : 0
+xtick.major.pad     : 6
+ytick.major.pad     : 6
+
+# ---- Paleta INEC ---------------------------------------------------------
+# 2A6F97 azul  |  C97D40 naranja  |  luego colores de apoyo
+axes.prop_cycle     : cycler('color', ['2A6F97', 'C97D40', '6B9AB8', 'D9A574', '1B4F63', '9E3B2F', '3F6B4A', '8C8C8C'])
+
+# ---- Líneas y barras -----------------------------------------------------
+lines.linewidth     : 2.0
+lines.markersize    : 6
+patch.edgecolor     : white
+patch.linewidth     : 0.6
+
+# ---- Leyenda -------------------------------------------------------------
+legend.frameon      : False
+legend.loc          : upper right
+legend.handlelength : 1.4
+legend.borderpad    : 0.4
+
+# ---- Otros ---------------------------------------------------------------
+axes.formatter.use_locale : False

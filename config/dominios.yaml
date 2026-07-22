@@ -1,0 +1,45 @@
+# ============================================================================
+# Las 67 predictoras agrupadas en 8 dominios temáticos.
+# Los nombres exactos se completan tras la inspección de la base (Bloque 1.3).
+# ============================================================================
+dominios:
+
+  sociodemografico:
+    n_esperado: 9
+    descripcion: "Jefatura de hogar y composición del hogar"
+    variables: []
+
+  vivienda:
+    n_esperado: 10
+    descripcion: "Tenencia y características de la vivienda"
+    variables: []
+
+  ingresos:
+    n_esperado: 4
+    descripcion: "Nivel y fuentes de ingreso del hogar"
+    variables: []
+
+  habitos_financieros:
+    n_esperado: 4
+    descripcion: "Gestión y educación financiera"
+    variables: []
+
+  productos_crediticios:
+    n_esperado: 19
+    descripcion: "Tenencia de productos de crédito por tipo"
+    variables: []
+
+  activos_financieros:
+    n_esperado: 9
+    descripcion: "Ahorro e instrumentos de inversión"
+    variables: []
+
+  seguros:
+    n_esperado: 6
+    descripcion: "Seguros voluntarios"
+    variables: []
+
+  transferencias:
+    n_esperado: 6
+    descripcion: "Pensiones y transferencias recibidas"
+    variables: []

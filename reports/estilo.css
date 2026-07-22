@@ -1,0 +1,6 @@
+:root { --azul: #2A6F97; --naranja: #C97D40; }
+h1, h2, h3 { color: #1B4F63; }
+h2 { border-bottom: 2px solid var(--naranja); padding-bottom: 0.3rem; }
+a { color: var(--azul); }
+#TOC { font-size: 0.9rem; }
+.callout { border-left-width: 4px; }

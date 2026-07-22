@@ -1,0 +1,100 @@
+---
+title: "Clasificación del sobreendeudamiento de los hogares costarricenses"
+subtitle: "Bitácora técnica de la migración de R a Python — ENFIHO 2022, INEC"
+author: "Luis Diego Chavarría Brenes · Universidad de Costa Rica"
+date: today
+lang: es
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: left
+    toc-title: "Contenido"
+    number-sections: true
+    embed-resources: true
+---
+
+## Resumen ejecutivo
+
+Este proyecto migró a Python un análisis de clasificación del sobreendeudamiento de los hogares costarricenses, originalmente desarrollado en R sobre la Encuesta Financiera a Hogares (ENFIHO) 2022 del INEC. La migración reveló **tres problemas metodológicos** en el trabajo original y los corrigió.
+
+::: {.callout-note}
+## Los tres hallazgos
+
+1. **Skip patterns (datos).** La regla de excluir variables con más de 40 % de valores faltantes descartaba variables cuyos NULL no eran datos perdidos, sino preguntas condicionales del cuestionario. Se recuperaron 16 variables, incluido el módulo completo de ahorro.
+
+2. **Umbral de decisión (evaluación).** El "colapso" de los modelos de ensamble era un artefacto de evaluar al umbral 0,5. Optimizado por costo, el Random Forest pasa de **1,9 % a 78,4 %** de recall.
+
+3. **Perfil de riesgo (contenido).** El sobreendeudamiento en Costa Rica está dominado por la **exposición al crédito**. Tener un préstamo personal multiplica por **14** los odds de estar sobreendeudado.
+:::
+
+El modelo final —una regresión logística con ponderación de clases— alcanza un **recall del 69,1 %** en test retenido, frente al 61,75 % del mejor modelo en R, sin sobreajuste.
+
+## El problema y los datos
+
+La ENFIHO 2022 es la primera encuesta financiera de hogares del INEC: 6 928 registros de persona, 584 variables, que colapsan a **2 321 hogares**. La respuesta se binariza con el umbral del 30 % de carga financiera (SUGEF/BCCR): **NoVulnerable** (85,5 %) y **Sobreendeudamiento** (14,5 %).
+
+![Distribución de la variable respuesta](figures/01_distribucion.png){width=75%}
+
+Ponderando por el factor de expansión muestral, esos 337 hogares representan a **~240 000 hogares costarricenses** en sobreendeudamiento.
+
+## Hallazgo 1 — Skip patterns
+
+El artículo original excluía toda variable con más de 40 % de faltantes. El caso paradigmático es la pregunta de *financial fragility* ("¿podría el hogar cubrir una urgencia de un mes con sus ahorros?"), con 82 % de faltantes. Pero esos NULL no eran ignorancia: la pregunta solo se hacía a quienes declaraban poder ahorrar.
+
+::: {.callout-tip}
+## La regla correcta
+Si el NULL está determinado por una variable madre que sí se conserva, es un *skip pattern*: se recodifica como "no aplica" (0), no se descarta. Distinguir "no aplica" de "no respondió" es la diferencia entre recuperar información y borrarla.
+:::
+
+Entre los 413 hogares que declaran capacidad de ahorro, los 77 que **no** cubren una urgencia presentan una tasa de sobreendeudamiento del **18,2 %** —la más alta de la muestra.
+
+## Hallazgo 2 — El umbral no es 0,5
+
+![Costo esperado según el umbral](figures/03_umbral.png){width=90%}
+
+Con clases desbalanceadas, las probabilidades predichas rara vez superan 0,5. El "colapso" es del umbral, no del modelo. Optimizando por costo esperado (matriz 5:1):
+
+| Modelo | recall @ 0,5 | umbral óptimo | recall óptimo |
+|:-------|:------------:|:-------------:|:-------------:|
+| Random Forest | 1,9 % | 0,17 | **78,4 %** |
+| SVM | 27,1 % | 0,15 | 77,0 % |
+| LightGBM | 45,4 % | 0,12 | 79,9 % |
+| Regresión logística | 73,6 % | 0,52 | 73,2 % |
+
+::: {.callout-important}
+El umbral óptimo tiene efecto **dramático** en modelos mal calibrados (Random Forest: 1,9 % → 78,4 %) y **marginal** en la logística, cuyo óptimo (0,52) coincide con el valor por defecto. La logística produce probabilidades bien calibradas de forma nativa.
+:::
+
+## Hallazgo 3 — El perfil del hogar vulnerable
+
+Dos métodos independientes —coeficientes de la logística y valores SHAP sobre LightGBM— coinciden: el sobreendeudamiento costarricense es una historia de **acceso al crédito**.
+
+| Factor de riesgo | Odds ratio |
+|:-----------------|:----------:|
+| Préstamo personal en entidad financiera | 14,4 |
+| Crédito en casa de préstamos | 11,3 |
+| Préstamo de prestamista informal | 9,4 |
+| Crédito prendario de vehículo | 8,1 |
+| Préstamo familiar | 7,7 |
+| Vivienda pagándose a plazos | 6,8 |
+
+![Comparación de modelos por PR-AUC](figures/02_ranking_modelos.png){width=85%}
+
+La vulnerabilidad no proviene de la exclusión financiera, sino de la **sobre-exposición** al crédito, formal e informal.
+
+## Reproducibilidad
+
+El proyecto se reconstruye desde el `.sav` original con cinco comandos:
+
+    python -m sobreendeudamiento.data.ingest
+    python -m sobreendeudamiento.data.staging
+    python -m sobreendeudamiento.data.diccionario
+    python -m sobreendeudamiento.data.mart
+    python -m sobreendeudamiento.models.train
+
+La arquitectura por capas (raw → staging → mart) hace que el *data leakage* sea un imposible estructural: la base analítica no contiene ninguna de las 61 variables que son insumo directo de la respuesta.
+
+## Conclusión
+
+La migración no solo reprodujo el análisis: lo corrigió en datos, evaluación y contenido, mejorando el desempeño (recall 69,1 % vs. 61,75 %) y la validez de sus conclusiones. El valor no estuvo en el cambio de lenguaje, sino en la disciplina metodológica que la reconstrucción desde cero permitió aplicar.

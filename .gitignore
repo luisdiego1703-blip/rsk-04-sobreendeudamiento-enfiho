@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.DS_Store
+
+# Datos: nunca al repositorio
+data/raw/*
+data/interim/*
+data/processed/*
+warehouse/*.duckdb
+models/*.joblib
+!**/.gitkeep
+
+.env
+
+# Metadatos de pip install -e
+*.egg-info/
+
+# Resultados regenerables (se producen con train.py)
+models/checkpoints/
+models/*.parquet
+
+# Archivos temporales de diagnóstico
+inventario_columnas.txt
