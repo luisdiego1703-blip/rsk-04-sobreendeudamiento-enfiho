@@ -1,6 +1,15 @@
 # 📊 Clasificación del Sobreendeudamiento de Hogares en Costa Rica: ENFIHO 2022
 
-![Python](https://img.shields.io/badge/Python-3.12-blue) ![Status](https://img.shields.io/badge/Status-Completed-brightgreen) ![License](https://img.shields.io/badge/License-MIT-blue) ![Last Update](https://img.shields.io/badge/Last_Update-Jul_2026-orange)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-SQL-FFF000?logo=duckdb&logoColor=black)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.5-F7931E?logo=scikitlearn&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-2.2-150458?logo=pandas&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-2.1-006400)
+![LightGBM](https://img.shields.io/badge/LightGBM-4.5-9ACD32)
+![SHAP](https://img.shields.io/badge/SHAP-Interpretability-1E90FF)
+![Matplotlib](https://img.shields.io/badge/Matplotlib-INEC_style-11557C?logo=python&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
 ## 🎯 Objetivo del Proyecto
 
