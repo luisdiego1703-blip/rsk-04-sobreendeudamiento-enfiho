@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Sobreendeudamiento de los hogares">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B1D14"/>
+      <stop offset="1" stop-color="#5A3E2B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="18" fill="url(#fondo)"/>
+  <!-- granos de café estilizados -->
+  <g fill="none" stroke="#B4853F" stroke-opacity="0.35" stroke-width="3">
+    <ellipse cx="1040" cy="95" rx="46" ry="30" transform="rotate(-28 1040 95)"/>
+    <path d="M1005 113 C1030 100, 1050 92, 1078 76" />
+    <ellipse cx="1110" cy="190" rx="38" ry="25" transform="rotate(22 1110 190)"/>
+    <path d="M1080 178 C1100 190, 1118 196, 1142 202" />
+    <ellipse cx="980" cy="230" rx="30" ry="20" transform="rotate(-10 980 230)"/>
+    <path d="M953 233 C970 230, 990 228, 1008 226" />
+  </g>
+  <!-- curva tipo serie / densidad -->
+  <path d="M60 255 C180 255, 230 200, 320 205 S470 240, 560 215 S720 150, 820 175 S920 210, 1140 160"
+        fill="none" stroke="#EADBC8" stroke-opacity="0.18" stroke-width="3"/>
+  <rect x="60" y="62" width="94" height="34" rx="17" fill="#B4853F"/>
+  <text x="107.0" y="85" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#2B1D14" text-anchor="middle" letter-spacing="1">RSK-04</text>
+  <text x="60" y="160" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#FBF7F1">Sobreendeudamiento de los hogares</text>
+  <text x="60" y="205" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" fill="#EADBC8">Clasificación supervisada · 12 modelos · ENFIHO 2022</text>
+  <text x="60" y="262" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#B4853F" letter-spacing="2">LUIS DIEGO CHAVARRÍA BRENES · ESTADÍSTICA Y RIESGO DE CRÉDITO</text>
+</svg>

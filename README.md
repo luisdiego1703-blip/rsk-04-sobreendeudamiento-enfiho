@@ -1,175 +1,129 @@
-# 📊 Clasificación del Sobreendeudamiento de Hogares en Costa Rica: ENFIHO 2022
+![Sobreendeudamiento de los hogares](docs/banner.svg)
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![DuckDB](https://img.shields.io/badge/DuckDB-SQL-FFF000?logo=duckdb&logoColor=black)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.5-F7931E?logo=scikitlearn&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-2.2-150458?logo=pandas&logoColor=white)
-![XGBoost](https://img.shields.io/badge/XGBoost-2.1-006400)
-![LightGBM](https://img.shields.io/badge/LightGBM-4.5-9ACD32)
-![SHAP](https://img.shields.io/badge/SHAP-Interpretability-1E90FF)
-![Matplotlib](https://img.shields.io/badge/Matplotlib-INEC_style-11557C?logo=python&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
-![License](https://img.shields.io/badge/License-MIT-blue)
+![Python](https://img.shields.io/badge/Python-3.12-5A3E2B?style=flat-square&logo=python&logoColor=white)
+![Técnica](https://img.shields.io/badge/técnica-clasificación_supervisada-80430C?style=flat-square)
+![Técnica](https://img.shields.io/badge/técnica-DuckDB_%2F_SQL-80430C?style=flat-square)
+![Estado](https://img.shields.io/badge/estado-terminado-0F663A?style=flat-square)
+![Año](https://img.shields.io/badge/año-2026-24689B?style=flat-square)
+![Datos](https://img.shields.io/badge/datos-ENFIHO_2022_·_INEC-6E625A?style=flat-square)
 
-## 🎯 Objetivo del Proyecto
-
-Construir, comparar e interpretar modelos de clasificación supervisada que identifiquen hogares costarricenses en situación de sobreendeudamiento, a partir de variables sociodemográficas, económicas y financieras de la ENFIHO 2022 del INEC.
+> **¿Qué características permiten identificar a los hogares costarricenses en situación de sobreendeudamiento, y qué modelo lo hace mejor cuando la clase de interés es minoritaria?**
 
 ---
 
-## 📖 Descripción
+## ☕ Descripción
+Este proyecto migra a **Python** un análisis desarrollado originalmente en R sobre la **Encuesta Financiera a Hogares (ENFIHO) 2022** del INEC. La migración no fue una traducción literal: reveló y corrigió **tres problemas metodológicos** del trabajo original, lo que mejoró el desempeño predictivo y la validez de las conclusiones.
 
-Este proyecto migra a Python un análisis originalmente desarrollado en R sobre la **Encuesta Financiera a Hogares (ENFIHO) 2022** del Instituto Nacional de Estadística y Censos (INEC). La migración no fue una traducción literal: reveló y corrigió **tres problemas metodológicos** del trabajo original, mejorando tanto el desempeño predictivo como la validez de las conclusiones.
+El sobreendeudamiento compromete el bienestar de los hogares y la estabilidad financiera del país. El análisis muestra que la vulnerabilidad no proviene de la exclusión del crédito, sino de la **sobreexposición** a él, formal e informal, y aporta evidencia para la focalización de políticas y la educación financiera.
 
-### ¿Por qué es importante?
+## 🎯 Objetivo
+Construir, comparar e interpretar modelos de clasificación supervisada que identifiquen hogares en situación de sobreendeudamiento a partir de variables sociodemográficas, económicas y financieras.
 
-El sobreendeudamiento compromete el bienestar de los hogares y la estabilidad financiera del país. Este análisis identifica que la vulnerabilidad financiera no proviene de la exclusión del crédito, sino de la **sobre-exposición** a él —formal e informal—, ofreciendo evidencia para políticas de focalización y educación financiera.
+## 🗂️ Datos
+| Aspecto | Detalle |
+|---|---|
+| Fuente | ENFIHO 2022, INEC |
+| Muestra | 2 321 hogares (colapsados desde 6 928 registros de persona) |
+| Población representada | ~1 741 894 hogares (factor de expansión) |
+| Variables | 74 predictoras + 1 respuesta |
+| Disponibilidad | **No se incluyen** por la licencia del INEC. Solicítelos en [inec.cr](https://www.inec.cr) y colóquelos en `data/raw/` |
 
----
-
-## 📊 Dataset
-
-- **Fuente**: ENFIHO 2022 — INEC
-- **País**: Costa Rica
-- **Tamaño de muestra**: 2 321 hogares (colapsados desde 6 928 registros de persona)
-- **Variables analizadas**: 74 predictoras + 1 variable respuesta
-- **Población representada**: ~1 741 894 hogares (factor de expansión)
-
-### Variable Respuesta
-
-| Categoría | n | % | Definición |
-|:----------|:-:|:-:|:-----------|
+| Respuesta | n | % | Definición |
+|---|---:|---:|---|
 | NoVulnerable | 1 984 | 85,5 % | Carga financiera < 30 % del ingreso |
 | Sobreendeudamiento | 337 | 14,5 % | Carga financiera ≥ 30 % o incumplimiento |
 
-El umbral del 30 % (estándar SUGEF/BCCR) coincide **exactamente** con los cortes empíricos del INEC.
+El umbral del 30 % (estándar SUGEF/BCCR) coincide exactamente con los cortes empíricos del INEC.
 
----
+## 🧪 Metodología
+**Pipeline por capas**
+1. **Ingesta:** `.sav` → Parquet → DuckDB, sin decisiones analíticas.
+2. **Staging (SQL):** colapso persona → hogar, recodificación de 16 *skip patterns* y binarización de la respuesta.
+3. **Diccionario:** veredicto auditable para cada una de las 603 variables.
+4. **Mart:** base analítica final (2 321 × 74), con la fuga de información (*data leakage*) imposible por diseño.
 
-## 🔬 Metodología
+**Modelado**
+- Test retenido (20 %) y validación cruzada estratificada repetida 5 × 10.
+- Selección por **PR-AUC** (*average precision*), robusta al desbalance; decisión por **recall** con umbral optimizado según una matriz de costos 5:1.
+- **12 modelos:** logística, LDA, árbol, KNN, SVM, red neuronal, bagging, random forest, boosting, XGBoost, LightGBM y BalancedRF.
+- **Interpretabilidad:** razones de odds y SHAP.
 
-### Pipeline de Datos (arquitectura por capas)
+**Técnicas:** DuckDB/SQL, scikit-learn, imbalanced-learn, XGBoost, LightGBM, SHAP.
 
-1. **Ingesta**: `.sav` (SPSS) → Parquet → DuckDB, sin decisiones analíticas
-2. **Staging (SQL)**: colapso persona→hogar, recodificación de 16 *skip patterns*, binarización de la respuesta
-3. **Diccionario**: veredicto auditable para cada una de las 603 variables
-4. **Mart**: base analítica final (2 321 × 74), con *data leakage* imposible por diseño
-
-### Modelado
-
-- **Protocolo**: test retenido (20 %) + validación cruzada repetida 5×10 estratificada
-- **Métrica de selección**: PR-AUC (*average precision*), robusta al desbalance
-- **Métrica de decisión**: recall, con umbral optimizado por costo esperado (matriz 5:1)
-- **12 modelos comparados**: logística, LDA, árbol, KNN, SVM, red neuronal, bagging, random forest, boosting, XGBoost, LightGBM, BalancedRF
-- **Interpretabilidad**: coeficientes (odds ratios) + SHAP
-
-### Hallazgos Metodológicos
-
-✅ **Skip patterns**: La regla de excluir variables con >40 % de faltantes descartaba variables cuyos NULL eran preguntas condicionales del cuestionario ("no aplica"), no datos perdidos → 16 variables recuperadas.
-
-✅ **Umbral de decisión**: El "colapso" de los ensambles era un artefacto de evaluar al umbral 0,5. Optimizado por costo, el Random Forest pasa de **1,9 % a 78,4 %** de recall.
-
-✅ **Perfil de riesgo**: El sobreendeudamiento está dominado por la exposición al crédito. Un préstamo personal multiplica por **14** los odds de sobreendeudamiento.
-
----
-
-## 🛠️ Herramientas y Tecnologías
-
-- **Lenguaje**: Python 3.12
-- **Entorno**: VS Code, venv, Ruff, Black
-- **Paquetes principales**:
-  - `pandas`, `pyreadstat`, `pyarrow` — manipulación e ingesta
-  - `duckdb` — motor SQL analítico embebido
-  - `scikit-learn`, `imbalanced-learn`, `xgboost`, `lightgbm` — modelado
-  - `shap` — interpretabilidad
-  - `matplotlib`, `seaborn` — visualización (estilo INEC)
-
----
-
-## 📊 Resultados
-
+## 📈 Resultados principales
 | Métrica | Artículo original (R) | Este proyecto (Python) |
-|:--------|:---------------------:|:----------------------:|
+|---|:---:|:---:|
 | Hogares | 2 310 | 2 321 |
 | Predictoras | 67 | 74 |
 | Modelo ganador | SVM sigmoide | Regresión logística |
 | Recall (test) | 61,75 % | **69,1 %** |
 
-El modelo final generaliza sin sobreajuste: PR-AUC en test (0,549) consistente con validación cruzada (0,558).
+El modelo final generaliza sin sobreajuste: PR-AUC de 0,549 en test frente a 0,558 en validación cruzada.
 
----
+**Hallazgos metodológicos**
+- **Skip patterns:** excluir variables con más del 40 % de faltantes descartaba preguntas condicionales ("no aplica"), no datos perdidos. Se recuperaron 16 variables.
+- **Umbral de decisión:** el "colapso" de los ensambles era un artefacto del umbral 0,5. Con el umbral optimizado por costo, el random forest pasa de **1,9 % a 78,4 %** de recall.
+- **Perfil de riesgo:** el sobreendeudamiento está dominado por la exposición al crédito. Un préstamo personal multiplica por **14** los odds de sobreendeudamiento, y las casas de préstamo y los prestamistas muestran razones de odds de 9 a 11.
 
-## 📊 Visualizaciones
+<p align="center"><img src="reports/figures/03_umbral.png" width="85%" alt="Costo esperado por hogar según el umbral de decisión para cada modelo"></p>
 
-El proyecto genera figuras con estilo editorial basado en los estándares del INEC (paleta `#2A6F97` / `#C97D40`, títulos a la izquierda, grilla horizontal).
+<details>
+<summary><b>Más figuras</b></summary>
 
-### Distribución de la variable respuesta
+**Distribución de la variable respuesta:** el desbalance (85,5 % / 14,5 %) motiva usar PR-AUC en lugar de exactitud.
 
 ![Distribución](reports/figures/01_distribucion.png)
 
-El desbalance de clases (85,5 % / 14,5 %) es la característica central del problema y motiva el uso de PR-AUC en lugar de *accuracy*.
-
-### Comparación de modelos por PR-AUC
+**Comparación de modelos por PR-AUC:** doce modelos con validación cruzada 5 × 10; la regresión logística domina.
 
 ![Ranking de modelos](reports/figures/02_ranking_modelos.png)
+</details>
 
-Doce modelos evaluados con validación cruzada 5×10. La regresión logística (naranja) domina en la métrica robusta al desbalance.
+### Implicaciones
+1. **Focalización:** priorizar los hogares con préstamos personales y crédito de fuentes informales.
+2. **Educación financiera:** los hogares que declaran poder ahorrar pero no cubren una emergencia presentan un 18,2 % de sobreendeudamiento, una fragilidad enmascarada.
+3. **Regulación del crédito informal:** casas de préstamo y prestamistas concentran riesgos elevados.
 
-### El umbral óptimo no es 0,5
+## ▶️ Cómo ejecutarlo
+```bash
+git clone https://github.com/luisdiego1703-blip/rsk-04-sobreendeudamiento-enfiho.git
+cd rsk-04-sobreendeudamiento-enfiho
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && pip install -e .
+```
+Con `BASE_ENFIHO_2022.sav` en `data/raw/`, el proyecto completo se reconstruye con cinco comandos:
+```bash
+python -m sobreendeudamiento.data.ingest
+python -m sobreendeudamiento.data.staging
+python -m sobreendeudamiento.data.diccionario
+python -m sobreendeudamiento.data.mart
+python -m sobreendeudamiento.models.train
+```
+📄 **Bitácora técnica completa:** [`reports/bitacora.qmd`](reports/bitacora.qmd) · [`reports/bitacora.html`](reports/bitacora.html)
 
-![Curva costo-umbral](reports/figures/03_umbral.png)
+## 📁 Estructura
+```
+rsk-04-sobreendeudamiento-enfiho/
+├── config/              # contrato del proyecto (config.yaml, dominios.yaml)
+├── data/                # raw / interim / processed (no se versionan)
+├── sql/                 # transformaciones por capas
+├── src/sobreendeudamiento/
+│   ├── data/            # ingesta, staging, diccionario, mart
+│   ├── features/        # construcción de variables
+│   ├── models/          # entrenamiento, evaluación, registro
+│   └── viz/             # estilo y figuras
+├── notebooks/           # exploración (EDA, protocolo, umbral)
+├── reports/             # bitácora y figuras
+├── docs/                # banner del repositorio
+└── pyproject.toml · requirements*.txt
+```
 
-Costo esperado por hogar según el umbral de decisión. Los puntos marcan el mínimo de cada modelo: casi todos caen lejos de 0,5, cerca de la prevalencia. Esta figura demuestra que el "colapso" de los ensambles reportado en la literatura previa es un artefacto del umbral por defecto.
-## 💡 Implicaciones y Recomendaciones
-
-### Para Política Pública
-
-1. **Focalización**: Los hogares con préstamos personales y de fuentes informales son el objetivo prioritario de intervención.
-2. **Educación financiera**: El módulo de ahorro revela hogares que declaran poder ahorrar pero no cubren una emergencia (18,2 % de sobreendeudamiento) — fragilidad enmascarada.
-3. **Regulación del crédito informal**: Casas de préstamos y prestamistas muestran odds ratios elevados (9-11).
-
----
-
-## 🔄 Reproducibilidad
-
-El proyecto se reconstruye desde el `.sav` original con cinco comandos:
-
-    python -m sobreendeudamiento.data.ingest
-    python -m sobreendeudamiento.data.staging
-    python -m sobreendeudamiento.data.diccionario
-    python -m sobreendeudamiento.data.mart
-    python -m sobreendeudamiento.models.train
-
-> Los datos de la ENFIHO no se incluyen por licencia del INEC. Solicítelos en [inec.cr](https://www.inec.cr) y colóquelos en `data/raw/`.
-
-📄 **Bitácora técnica completa**: [reports/bitacora.html](reports/bitacora.html)
-
----
-
-## 👤 Autor
-
-**Luis Diego Chavarría-Brenes**
-
-- 📧 Email: luisdiego.1703@gmail.com
-- 💼 LinkedIn: [www.linkedin.com/in/ldcb](https://www.linkedin.com/in/ldcb)
-- 🎓 Estudiante de Maestría en Estadística, Universidad de Costa Rica
-
----
+## 👥 Autor
+**Luis Diego Chavarría Brenes** · Maestría en Estadística, Universidad de Costa Rica
+📧 luisdiego.1703@gmail.com · 💼 [linkedin.com/in/ldcb](https://www.linkedin.com/in/ldcb)
 
 ## 📄 Licencia
-
-Este proyecto utiliza datos de la ENFIHO 2022 del INEC (sujetos a su licencia). El código y análisis están disponibles bajo licencia MIT.
-
----
-
-## 📊 Estadísticas del Proyecto
-
-- **Líneas de código**: ~1 200+
-- **Variables procesadas**: 603
-- **Skip patterns recuperados**: 16
-- **Modelos evaluados**: 12
-- **Métricas reportadas**: 8
+Código y análisis bajo licencia MIT. Los datos de la ENFIHO 2022 están sujetos a la licencia del INEC.
 
 ---
-
-**⭐ Si este proyecto te fue útil, considera darle una estrella en GitHub.**
+<sub>☕ Parte del portafolio de <a href="https://github.com/luisdiego1703-blip">Luis Diego Chavarría Brenes</a> · Estadística, ciencia de datos y riesgo de crédito.</sub>
